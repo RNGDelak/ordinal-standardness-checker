@@ -9,8 +9,9 @@
 @media (prefers-color-scheme:dark){:root{--bg:#121a2b;--paper:#1a2439;--ink:#e6ebf7;--line:#3a4766;--accent:#93a2ff;--bad:#ff8b9c}}
 body{margin:0 auto;max-width:640px;padding:20px 14px;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
 h1{font:600 22px Georgia,serif;margin:0 0 12px}
-#out{background:var(--paper);border:2px solid var(--accent);padding:14px;min-height:28px;font:20px Georgia,serif;overflow-wrap:anywhere}
-#out.bad{border-color:var(--bad);color:var(--bad);font-size:16px}
+#out:empty{display:none}
+#out{border-left:4px solid var(--accent);padding:4px 12px;margin-bottom:8px;font:20px Georgia,serif;overflow-wrap:anywhere}
+#out.bad{border-left-color:var(--bad);color:var(--bad);font-size:16px}
 button{font:inherit;padding:6px 14px;border:1px solid var(--accent);background:var(--paper);color:var(--ink);cursor:pointer}
 #predict{background:var(--accent);color:var(--paper);margin:12px 0}
 table{width:100%;border-collapse:collapse;background:var(--paper)}
@@ -27,10 +28,10 @@ textarea{background:var(--paper);border:1px solid var(--line);height:420px;white
 </head>
 <body>
 <h1>Ordinal standardness checker</h1>
-<div id="out" role="status">Type an ordinal, then check it.</div>
 <p style="margin:12px 0"><label>Notation <select id="kind" style="font:inherit;padding:6px"><option value="lprss">LPrSS</option><option value="bms">BMS</option><option value="y">ω-Y</option></select></label></p>
-<p><input id="ord" aria-label="Ordinal" placeholder="Type an ordinal" style="border:1px solid var(--line);background:var(--paper)"></p>
+<p><input id="ord" aria-label="Ordinal" placeholder="Type ordinal to check. eg: 0,1,2" style="border:1px solid var(--line);background:var(--paper)"></p>
 <button id="predict">Check standardness of the ordinal</button>
+<div id="out" role="status"></div>
 <div id="steps"></div>
 <details>
 <summary>How it works</summary>
@@ -511,7 +512,7 @@ function show(text, bad) {
 
 function reset() {
 	$("steps").textContent = "";
-	show("Type an ordinal, then check it.");
+	show("");
 }
 
 $("predict").onclick = () => {
@@ -539,7 +540,8 @@ let kind = "lprss";
 function load(next) {
 	kind = next;
 	$("code").value = edited[kind] ?? $("t-" + kind).textContent.trim();
-	$("ord").value = samples[kind];
+	$("ord").value = "";
+	$("ord").placeholder = "Type ordinal to check. eg: " + samples[kind];
 	reset();
 }
 $("kind").onchange = e => { edited[kind] = $("code").value; load(e.target.value); };
