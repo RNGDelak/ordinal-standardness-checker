@@ -34,12 +34,22 @@ textarea{background:var(--paper);border:1px solid var(--line);height:420px;white
 <div id="out" role="status"></div>
 <div id="steps"></div>
 <details>
+<summary>Criteria for ordinal notation system</summary>
+<p>These apply to standard terms. Write α[n] for the n-th term of α’s fundamental sequence.</p>
+<ol>
+<li><b>Well-order.</b> Any two terms can be compared, and there is no infinite descent α<sub>0</sub> &gt; α<sub>1</sub> &gt; α<sub>2</sub> &gt; …</li>
+<li><b>Increasing sequences.</b> For a limit α: α[n] &lt; α[n+1] &lt; α.</li>
+<li><b>Cofinality.</b> For a limit α and every β &lt; α, there is some n with β ≤ α[n].</li>
+<li><b>Computability.</b> Both α[n] and the comparison can be calculated in finitely many steps.</li>
+</ol>
+<p>The page assumes these hold and does not check them.</p>
+</details>
+<details>
 <summary>How it works</summary>
-<p>An ordinal is <b>standard</b> if:</p>
-<ul><li>it is the bound ordinal (the order type), or</li><li>it is an element of a standard ordinal’s fundamental sequence.</li></ul>
-<p>We don’t need to write an explicit standardness rule for every notation. This checks standardness in a general way, for every system that meets these criteria (*):</p>
-<ul><li>its standard ordinals are well-ordered;</li><li>each fundamental sequence stays below its parent, is monotone, and converges to the parent (cofinal).</li></ul>
-<p>To also be sure of a “no” in finite time, the search needs a bound on n. Here it assumes each fs(x, n) is a prefix of fs(x, n+1) and grows longer, and that n up to the largest number or term count in your input, plus 1, is enough.</p>
+<p>Start at α<sub>0</sub> = Limit. While α<sub>k</sub> &gt; β, where β is your ordinal, take the first term of its fundamental sequence that is not below β:</p>
+<p>n<sub>k</sub> = min { n : α<sub>k</sub>[n] ≥ β },&emsp;α<sub>k+1</sub> = α<sub>k</sub>[n<sub>k</sub>]</p>
+<p>If the walk lands on β, β is standard. If it lands on a successor above β, it stops and reports β as unreachable.</p>
+<p>The search stops after n = 500 or 2000 steps, so a very large standard ordinal may also be reported as unreachable.</p>
 </details>
 <details>
 <summary>Notation code (an IIFE returning cmp, isSuccessor, fs, toString, fromString)</summary>
@@ -484,25 +494,20 @@ textarea{background:var(--paper);border:1px solid var(--line);height:420px;white
 <script>
 const $ = id => document.getElementById(id);
 
-// Walks down from the bound ordinal toward the target.
-function check(A, target) {
-	const nums = (A.toString(target).match(/\d+/g) || []).map(Number);
-	const cap = nums.reduce((m, v) => Math.max(m, v), nums.length) + 1;
+// Same walk as Parent Ordinal Finder. Keep the two copies identical.
+function path(A, ord) {
 	let current = A.Limit ?? "Limit";
-	const path = [];
-	while (A.cmp(target, current) < 0) {
-		if (path.length >= 2000) return { status: "unknown", path };
-		let n = 0, next = A.fs(current, 0);
-		if (!A.isSuccessor(current)) {
-			while (A.cmp(target, next) > 0) {
-				if (n >= cap) return { status: "no", path };
-				next = A.fs(current, ++n);
-			}
-		}
-		path.push(n);
-		current = next;
+	const steps = [];
+	while (A.cmp(ord, current) < 0) {
+		if (A.isSuccessor(current)) return null;    // successor above the target: stop
+		let n = 0;
+		while (n <= 500 && A.cmp(ord, A.fs(current, n)) > 0) n++;
+		if (n > 500) return null;
+		steps.push(n);
+		current = A.fs(current, n);
+		if (steps.length > 2000) return null;
 	}
-	return { status: A.cmp(target, current) === 0 ? "yes" : "no", path };
+	return A.cmp(ord, current) === 0 ? steps : null;
 }
 
 function show(text, bad) {
@@ -522,13 +527,11 @@ $("predict").onclick = () => {
 		const text = $("ord").value.trim();
 		if (!text) return show("Type an ordinal first.", true);
 		const target = A.fromString(text);
-		const r = check(A, target);
+		const steps = path(A, target);
 		const name = A.toString(target);
-		if (r.status === "yes") {
-			show(name + " is standard.");
-			$("steps").textContent = "path: [" + r.path.join(", ") + "]";
-		} else if (r.status === "no") show(name + " is not standard.", true);
-		else show("Gave up after 2000 steps. " + name + " may or may not be standard.", true);
+		if (!steps) return show(name + " is unreachable: not standard, or beyond the search limits.", true);
+		show(name + " is standard.");
+		$("steps").textContent = "path: [" + steps.join(", ") + "]";
 	} catch (e) {
 		show(e.message, true);
 	}
